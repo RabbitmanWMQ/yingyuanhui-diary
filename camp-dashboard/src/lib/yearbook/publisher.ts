@@ -71,7 +71,7 @@ function getPublishConfig() {
   };
 }
 
-function rosterNicknameMap(roster: string[]) {
+function rosterNicknameMap(roster: string[], playedOn: string) {
   const names = new Map(roster.map((name) => [normalizeNickname(name), name]));
   for (const [canonical, aliases] of Object.entries(DEFAULT_ROSTER_ALIASES)) {
     const canonicalName = names.get(normalizeNickname(canonical));
@@ -83,7 +83,10 @@ function rosterNicknameMap(roster: string[]) {
     const [canonicalInput, aliasesInput] = entry.split("=");
     const canonicalName = names.get(normalizeNickname(canonicalInput));
     if (!canonicalName || !aliasesInput) continue;
-    for (const alias of aliasesInput.split(",").map((value) => value.trim()).filter(Boolean)) {
+    for (const value of aliasesInput.split(",").map((item) => item.trim()).filter(Boolean)) {
+      const datedAlias = value.match(/^(.*)@(\\d{4}-\\d{2}-\\d{2})$/);
+      const alias = datedAlias ? datedAlias[1].trim() : value;
+      if (!alias || (datedAlias && playedOn < datedAlias[2])) continue;
       names.set(normalizeNickname(alias), canonicalName);
     }
   }
@@ -228,9 +231,15 @@ export async function buildYearbookData(year: number, campIdInput: string) {
   });
 
   const wanted = roster.map(normalizeNickname).sort();
-  const canonicalNames = rosterNicknameMap(roster);
   const matches = rows.flatMap((row) => {
     if (!row.rawJson) return [];
+    const playedOn = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(row.playedAt);
+    const canonicalNames = rosterNicknameMap(roster, playedOn);
     let raw: JsonRecord | null = null;
     try {
       raw = asObject(JSON.parse(row.rawJson));
