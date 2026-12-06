@@ -84,7 +84,7 @@ function rosterNicknameMap(roster: string[], playedOn: string) {
     const canonicalName = names.get(normalizeNickname(canonicalInput));
     if (!canonicalName || !aliasesInput) continue;
     for (const value of aliasesInput.split(",").map((item) => item.trim()).filter(Boolean)) {
-      const datedAlias = value.match(/^(.*)@(\\d{4}-\\d{2}-\\d{2})$/);
+      const datedAlias = value.match(/^(.*)@(\d{4}-\d{2}-\d{2})$/);
       const alias = datedAlias ? datedAlias[1].trim() : value;
       if (!alias || (datedAlias && playedOn < datedAlias[2])) continue;
       names.set(normalizeNickname(alias), canonicalName);
